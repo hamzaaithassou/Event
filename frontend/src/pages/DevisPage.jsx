@@ -3,7 +3,9 @@ import { erpApi } from '../api/client'
 import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { dateOffsetIso, formatMoney } from '../components/erpConstants'
 
-export default function DevisPage() {
+export default function DevisPage({ user }) {
+  const canWriteDevis = ['admin', 'commercial'].includes(user?.role)
+  const canValidateRemise = ['admin', 'direction'].includes(user?.role)
   const [devisList, setDevisList] = useState([])
   const [selected, setSelected] = useState(null)
   const [clients, setClients] = useState([])
@@ -224,9 +226,13 @@ export default function DevisPage() {
             Chiffrage catalogue M0, calcul de marge, remises avec validation, versions, PDF et conversion M2/M3
           </p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setShowCreate((v) => !v)}>
-          {showCreate ? 'Fermer le formulaire' : '+ Créer un devis'}
-        </button>
+        {canWriteDevis ? (
+          <button type="button" className="btn-primary" onClick={() => setShowCreate((v) => !v)}>
+            {showCreate ? 'Fermer le formulaire' : '+ Créer un devis'}
+          </button>
+        ) : (
+          <span className="badge badge-info">Mode supervision & validation Direction</span>
+        )}
       </div>
 
       <AlertBanner error={error} success={success} onClose={() => { setError(''); setSuccess('') }} />
@@ -441,12 +447,14 @@ export default function DevisPage() {
                     <button type="button" className="btn-secondary" onClick={() => runAction(() => erpApi.validerDevis(selected.id), 'Devis validé en interne.')}>
                       Valider interne
                     </button>
-                    <button type="button" className="btn-primary" onClick={() => runAction(() => erpApi.envoyerDevis(selected.id), 'Devis envoyé au client.')}>
-                      Envoyer au client
-                    </button>
+                    {canWriteDevis && (
+                      <button type="button" className="btn-primary" onClick={() => runAction(() => erpApi.envoyerDevis(selected.id), 'Devis envoyé au client.')}>
+                        Envoyer au client
+                      </button>
+                    )}
                   </>
                 )}
-                {['envoye', 'pret_a_envoyer', 'brouillon'].includes(selected.statut) && (
+                {canWriteDevis && ['envoye', 'pret_a_envoyer', 'brouillon'].includes(selected.statut) && (
                   <>
                     <button type="button" className="btn-primary" onClick={() => runAction(() => erpApi.updateDevisStatut(selected.id, { statut: 'accepte' }), 'Devis accepté par le client.')}>
                       Marquer Accepté
@@ -456,7 +464,7 @@ export default function DevisPage() {
                     </button>
                   </>
                 )}
-                {!['accepte', 'converti'].includes(selected.statut) && (
+                {canWriteDevis && !['accepte', 'converti'].includes(selected.statut) && (
                   <button type="button" className="btn-secondary" onClick={handleNewVersion}>
                     + Nouvelle version (F3)
                   </button>
@@ -485,7 +493,7 @@ export default function DevisPage() {
               )}
 
               {/* Remises (F4) */}
-              {!['accepte', 'refuse', 'converti'].includes(selected.statut) && (
+              {canWriteDevis && !['accepte', 'refuse', 'converti'].includes(selected.statut) && (
                 <form
                   className="subcard form-inline"
                   onSubmit={(e) => {
@@ -514,7 +522,7 @@ export default function DevisPage() {
                       <span>
                         {r.valeur} {r.type_remise === 'pourcentage' ? '%' : 'DH'} ({formatMoney(r.montant_calcule)}) — <StatusBadge status={r.statut_validation} />
                       </span>
-                      {r.statut_validation === 'en_attente' && (
+                      {r.statut_validation === 'en_attente' && canValidateRemise && (
                         <div className="action-wrap">
                           <button type="button" className="btn-link" onClick={() => runAction(() => erpApi.validateRemise(r.id, { decision: 'approuvee' }), 'Remise approuvée.')}>Approuver</button>
                           <button type="button" className="btn-link text-danger" onClick={() => runAction(() => erpApi.validateRemise(r.id, { decision: 'refusee' }), 'Remise refusée.')}>Refuser</button>

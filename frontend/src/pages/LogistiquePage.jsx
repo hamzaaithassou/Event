@@ -3,7 +3,8 @@ import { erpApi } from '../api/client'
 import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { dateOffsetIso, formatMoney } from '../components/erpConstants'
 
-export default function LogistiquePage() {
+export default function LogistiquePage({ user }) {
+  const canWrite = ['admin', 'utilisateur'].includes(user?.role)
   const [du, setDu] = useState(() => dateOffsetIso(0))
   const [au, setAu] = useState(() => dateOffsetIso(45))
   const [dispos, setDispos] = useState([])
@@ -82,6 +83,7 @@ export default function LogistiquePage() {
             Disponibilité calculée en temps réel sur période, réservations transactionnelles, bons sortie/retour et incidents
           </p>
         </div>
+        {!canWrite && <span className="badge badge-neutral">Mode lecture seule (Commercial)</span>}
       </div>
 
       <AlertBanner error={error} success={success} onClose={() => { setError(''); setSuccess('') }} />
@@ -134,32 +136,34 @@ export default function LogistiquePage() {
         <section className="panel form-stack">
           <h3>F2-F4 — Réservations & Bons sortie / retour</h3>
 
-          <form
-            className="subcard form-inline"
-            onSubmit={(e) => {
-              e.preventDefault()
-              runAction(
-                () =>
-                  erpApi.createReservation({
-                    evenement_id: Number(resForm.evenement_id),
-                    prestation_id: Number(resForm.prestation_id),
-                    quantite: Number(resForm.quantite),
-                  }),
-                'Matériel réservé pour l’événement.',
-              )
-            }}
-          >
-            <select className="input input-sm" value={resForm.evenement_id} onChange={(e) => setResForm({ ...resForm, evenement_id: e.target.value })} required>
-              <option value="">-- Événement --</option>
-              {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.reference} · {ev.nom}</option>)}
-            </select>
-            <select className="input input-sm" value={resForm.prestation_id} onChange={(e) => setResForm({ ...resForm, prestation_id: e.target.value })} required>
-              <option value="">-- Matériel --</option>
-              {materiels.map((m) => <option key={m.id} value={m.id}>{m.designation} (parc: {m.quantite_parc})</option>)}
-            </select>
-            <input type="number" min="1" className="input input-sm" value={resForm.quantite} onChange={(e) => setResForm({ ...resForm, quantite: e.target.value })} required />
-            <button type="submit" className="btn-primary">Réserver</button>
-          </form>
+          {canWrite && (
+            <form
+              className="subcard form-inline"
+              onSubmit={(e) => {
+                e.preventDefault()
+                runAction(
+                  () =>
+                    erpApi.createReservation({
+                      evenement_id: Number(resForm.evenement_id),
+                      prestation_id: Number(resForm.prestation_id),
+                      quantite: Number(resForm.quantite),
+                    }),
+                  'Matériel réservé pour l’événement.',
+                )
+              }}
+            >
+              <select className="input input-sm" value={resForm.evenement_id} onChange={(e) => setResForm({ ...resForm, evenement_id: e.target.value })} required>
+                <option value="">-- Événement --</option>
+                {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.reference} · {ev.nom}</option>)}
+              </select>
+              <select className="input input-sm" value={resForm.prestation_id} onChange={(e) => setResForm({ ...resForm, prestation_id: e.target.value })} required>
+                <option value="">-- Matériel --</option>
+                {materiels.map((m) => <option key={m.id} value={m.id}>{m.designation} (parc: {m.quantite_parc})</option>)}
+              </select>
+              <input type="number" min="1" className="input input-sm" value={resForm.quantite} onChange={(e) => setResForm({ ...resForm, quantite: e.target.value })} required />
+              <button type="submit" className="btn-primary">Réserver</button>
+            </form>
+          )}
 
           <table className="data-table compact">
             <thead>
@@ -180,35 +184,37 @@ export default function LogistiquePage() {
                   <td>{r.quantite} <span className="muted small">({r.quantite_sortie} / {r.quantite_retournee})</span></td>
                   <td><StatusBadge status={r.statut} /></td>
                   <td>
-                    <div className="action-wrap">
-                      {['reserve', 'sorti'].includes(r.statut) && r.quantite_sortie < r.quantite && (
-                        <button
-                          type="button"
-                          className="btn-link"
-                          onClick={() => runAction(() => erpApi.sortieReservation(r.id, r.quantite - r.quantite_sortie), 'Sortie matériel enregistrée.')}
-                        >
-                          Sortie
-                        </button>
-                      )}
-                      {r.statut === 'sorti' && r.quantite_retournee < r.quantite_sortie && (
-                        <button
-                          type="button"
-                          className="btn-link"
-                          onClick={() => runAction(() => erpApi.retourReservation(r.id, r.quantite_sortie - r.quantite_retournee), 'Retour matériel enregistré.')}
-                        >
-                          Retour
-                        </button>
-                      )}
-                      {r.statut === 'reserve' && (
-                        <button
-                          type="button"
-                          className="btn-link text-danger"
-                          onClick={() => runAction(() => erpApi.annulerReservation(r.id), 'Réservation annulée.')}
-                        >
-                          Annuler
-                        </button>
-                      )}
-                    </div>
+                    {canWrite && (
+                      <div className="action-wrap">
+                        {['reserve', 'sorti'].includes(r.statut) && r.quantite_sortie < r.quantite && (
+                          <button
+                            type="button"
+                            className="btn-link"
+                            onClick={() => runAction(() => erpApi.sortieReservation(r.id, r.quantite - r.quantite_sortie), 'Sortie matériel enregistrée.')}
+                          >
+                            Sortie
+                          </button>
+                        )}
+                        {r.statut === 'sorti' && r.quantite_retournee < r.quantite_sortie && (
+                          <button
+                            type="button"
+                            className="btn-link"
+                            onClick={() => runAction(() => erpApi.retourReservation(r.id, r.quantite_sortie - r.quantite_retournee), 'Retour matériel enregistré.')}
+                          >
+                            Retour
+                          </button>
+                        )}
+                        {r.statut === 'reserve' && (
+                          <button
+                            type="button"
+                            className="btn-link text-danger"
+                            onClick={() => runAction(() => erpApi.annulerReservation(r.id), 'Réservation annulée.')}
+                          >
+                            Annuler
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -219,42 +225,44 @@ export default function LogistiquePage() {
         {/* F5 Incidents */}
         <section className="panel form-stack">
           <h3>F5 — Déclaration de casse ou perte</h3>
-          <form
-            className="subcard form-stack"
-            onSubmit={(e) => {
-              e.preventDefault()
-              runAction(async () => {
-                await erpApi.createIncident({
-                  ...incForm,
-                  evenement_id: Number(incForm.evenement_id),
-                  prestation_id: Number(incForm.prestation_id),
-                  quantite: Number(incForm.quantite),
-                  cout: Number(incForm.cout),
-                })
-                setIncForm({ evenement_id: '', prestation_id: '', type: 'casse', quantite: 1, cout: 0, description: '' })
-              }, 'Incident déclaré et coût imputé à l’événement.')
-            }}
-          >
-            <div className="grid-2">
-              <select className="input input-sm" value={incForm.evenement_id} onChange={(e) => setIncForm({ ...incForm, evenement_id: e.target.value })} required>
-                <option value="">-- Événement --</option>
-                {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.nom}</option>)}
-              </select>
-              <select className="input input-sm" value={incForm.prestation_id} onChange={(e) => setIncForm({ ...incForm, prestation_id: e.target.value })} required>
-                <option value="">-- Matériel --</option>
-                {materiels.map((m) => <option key={m.id} value={m.id}>{m.designation}</option>)}
-              </select>
-            </div>
-            <div className="grid-3">
-              <select className="input input-sm" value={incForm.type} onChange={(e) => setIncForm({ ...incForm, type: e.target.value })}>
-                <option value="casse">Casse</option>
-                <option value="perte">Perte</option>
-              </select>
-              <input type="number" min="1" className="input input-sm" placeholder="Qté" value={incForm.quantite} onChange={(e) => setIncForm({ ...incForm, quantite: e.target.value })} required />
-              <input type="number" min="0" step="0.01" className="input input-sm" placeholder="Coût (DH)" value={incForm.cout} onChange={(e) => setIncForm({ ...incForm, cout: e.target.value })} required />
-            </div>
-            <button type="submit" className="btn-secondary">Déclarer incident</button>
-          </form>
+          {canWrite && (
+            <form
+              className="subcard form-stack"
+              onSubmit={(e) => {
+                e.preventDefault()
+                runAction(async () => {
+                  await erpApi.createIncident({
+                    ...incForm,
+                    evenement_id: Number(incForm.evenement_id),
+                    prestation_id: Number(incForm.prestation_id),
+                    quantite: Number(incForm.quantite),
+                    cout: Number(incForm.cout),
+                  })
+                  setIncForm({ evenement_id: '', prestation_id: '', type: 'casse', quantite: 1, cout: 0, description: '' })
+                }, 'Incident déclaré et coût imputé à l’événement.')
+              }}
+            >
+              <div className="grid-2">
+                <select className="input input-sm" value={incForm.evenement_id} onChange={(e) => setIncForm({ ...incForm, evenement_id: e.target.value })} required>
+                  <option value="">-- Événement --</option>
+                  {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.nom}</option>)}
+                </select>
+                <select className="input input-sm" value={incForm.prestation_id} onChange={(e) => setIncForm({ ...incForm, prestation_id: e.target.value })} required>
+                  <option value="">-- Matériel --</option>
+                  {materiels.map((m) => <option key={m.id} value={m.id}>{m.designation}</option>)}
+                </select>
+              </div>
+              <div className="grid-3">
+                <select className="input input-sm" value={incForm.type} onChange={(e) => setIncForm({ ...incForm, type: e.target.value })}>
+                  <option value="casse">Casse</option>
+                  <option value="perte">Perte</option>
+                </select>
+                <input type="number" min="1" className="input input-sm" placeholder="Qté" value={incForm.quantite} onChange={(e) => setIncForm({ ...incForm, quantite: e.target.value })} required />
+                <input type="number" min="0" step="0.01" className="input input-sm" placeholder="Coût (DH)" value={incForm.cout} onChange={(e) => setIncForm({ ...incForm, cout: e.target.value })} required />
+              </div>
+              <button type="submit" className="btn-secondary">Déclarer incident</button>
+            </form>
+          )}
 
           <table className="data-table compact">
             <thead>
@@ -274,7 +282,7 @@ export default function LogistiquePage() {
                   <td>{formatMoney(inc.cout)}</td>
                   <td><StatusBadge status={inc.statut} /></td>
                   <td>
-                    {inc.statut === 'ouvert' && (
+                    {canWrite && inc.statut === 'ouvert' && (
                       <button type="button" className="btn-link" onClick={() => runAction(() => erpApi.cloturerIncident(inc.id), 'Incident clôturé, matériel à nouveau disponible.')}>
                         Clôturer
                       </button>

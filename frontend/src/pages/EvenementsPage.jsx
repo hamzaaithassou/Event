@@ -3,7 +3,8 @@ import { erpApi } from '../api/client'
 import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { dateOffsetIso, formatMoney } from '../components/erpConstants'
 
-export default function EvenementsPage() {
+export default function EvenementsPage({ user }) {
+  const canWrite = ['admin', 'direction', 'utilisateur'].includes(user?.role)
   const [events, setEvents] = useState([])
   const [selected, setSelected] = useState(null)
   const [modeles, setModeles] = useState([])
@@ -121,9 +122,13 @@ export default function EvenementsPage() {
             Suivi des événements confirmés, génération de rétroplanning par modèle, dépendances et alertes de retard
           </p>
         </div>
-        <button type="button" className="btn-primary" onClick={() => setShowCreate((v) => !v)}>
-          {showCreate ? 'Fermer' : '+ Nouvel événement'}
-        </button>
+        {canWrite ? (
+          <button type="button" className="btn-primary" onClick={() => setShowCreate((v) => !v)}>
+            {showCreate ? 'Fermer' : '+ Nouvel événement'}
+          </button>
+        ) : (
+          <span className="badge badge-neutral">Mode consultation (Commercial)</span>
+        )}
       </div>
 
       <AlertBanner error={error} success={success} onClose={() => { setError(''); setSuccess('') }} />
@@ -225,7 +230,7 @@ export default function EvenementsPage() {
                 <select
                   className="input input-sm"
                   value={selected.statut}
-                  disabled={selected.statut === 'cloture'}
+                  disabled={!canWrite || selected.statut === 'cloture'}
                   onChange={(e) => runAction(() => erpApi.updateEvenement(selected.id, { statut: e.target.value }), 'État événement mis à jour.')}
                 >
                   <option value="a_preparer">À préparer</option>
@@ -236,7 +241,7 @@ export default function EvenementsPage() {
                 </select>
               </div>
 
-              {selected.statut !== 'cloture' && (
+              {canWrite && selected.statut !== 'cloture' && (
                 <div className="subcard form-inline">
                   <select className="input input-sm" value={modeleId} onChange={(e) => setModeleId(e.target.value)}>
                     {modeles.map((m) => (
@@ -281,7 +286,7 @@ export default function EvenementsPage() {
                           <select
                             className="input input-sm"
                             value={t.statut}
-                            disabled={selected.statut === 'cloture'}
+                            disabled={!canWrite || selected.statut === 'cloture'}
                             onChange={(e) => runAction(() => erpApi.updateTache(t.id, { statut: e.target.value }), 'Statut tâche mis à jour.')}
                           >
                             <option value="a_faire">À faire</option>
@@ -296,7 +301,7 @@ export default function EvenementsPage() {
                 </tbody>
               </table>
 
-              {selected.statut !== 'cloture' && (
+              {canWrite && selected.statut !== 'cloture' && (
                 <form
                   className="subcard form-stack"
                   onSubmit={(e) => {

@@ -14,12 +14,12 @@ import './App.css'
 
 const NAV_ITEMS = [
   { id: 'dashboard', code: 'DB', label: 'Tableau de bord' },
-  { id: 'referentiels', code: 'M0', label: 'Référentiels & Catalogue' },
-  { id: 'devis', code: 'M1', label: 'Commercial & Devis' },
-  { id: 'evenements', code: 'M2', label: 'Événements & Planning' },
-  { id: 'logistique', code: 'M3', label: 'Parc Matériel & Logistique' },
-  { id: 'sessions', code: 'M5', label: 'Lieux & Plans de salles' },
-  { id: 'achats', code: 'M6', label: 'Achats & Sous-traitance' },
+  { id: 'referentiels', code: 'M0', label: 'Référentiels & Catalogue', roles: ['admin', 'commercial', 'utilisateur'] },
+  { id: 'devis', code: 'M1', label: 'Commercial & Devis', roles: ['admin', 'commercial', 'direction'] },
+  { id: 'evenements', code: 'M2', label: 'Événements & Planning', roles: ['admin', 'direction', 'commercial', 'utilisateur'] },
+  { id: 'logistique', code: 'M3', label: 'Parc Matériel & Logistique', roles: ['admin', 'commercial', 'utilisateur'] },
+  { id: 'sessions', code: 'M5', label: 'Lieux & Plans de salles', roles: ['admin', 'utilisateur'] },
+  { id: 'achats', code: 'M6', label: 'Achats & Sous-traitance', roles: ['admin', 'direction', 'utilisateur'] },
   { id: 'admin', code: 'ADM', label: 'Paramètres & Rôles', roles: ['admin', 'direction'] },
 ]
 
@@ -179,6 +179,7 @@ function App() {
   }
 
   const visibleNav = NAV_ITEMS.filter((item) => !item.roles || item.roles.includes(user.role))
+  const currentPage = visibleNav.some((item) => item.id === activePage) ? activePage : 'dashboard'
 
   return (
     <div className="erp-layout">
@@ -196,7 +197,7 @@ function App() {
             <button
               key={item.id}
               type="button"
-              className={activePage === item.id ? 'nav-btn active' : 'nav-btn'}
+              className={currentPage === item.id ? 'nav-btn active' : 'nav-btn'}
               onClick={() => setActivePage(item.id)}
             >
               <span className="nav-code">{item.code}</span>
@@ -215,7 +216,7 @@ function App() {
       <div className="erp-main">
         <header className="erp-topbar">
           <div className="topbar-title">
-            {NAV_ITEMS.find((i) => i.id === activePage)?.label}
+            {NAV_ITEMS.find((i) => i.id === currentPage)?.label}
           </div>
           <div className="topbar-user">
             <span className="badge badge-info">{ROLE_LABELS[user.role] || user.role}</span>
@@ -227,14 +228,14 @@ function App() {
         </header>
 
         <div className="erp-content">
-          {activePage === 'dashboard' && <DashboardPage user={user} onNavigate={setActivePage} />}
-          {activePage === 'referentiels' && <ReferentielsPage />}
-          {activePage === 'devis' && <DevisPage />}
-          {activePage === 'evenements' && <EvenementsPage />}
-          {activePage === 'logistique' && <LogistiquePage />}
-          {activePage === 'sessions' && <SessionsPage />}
-          {activePage === 'achats' && <AchatsPage />}
-          {activePage === 'admin' && <AdminPage user={user} />}
+          {currentPage === 'dashboard' && <DashboardPage user={user} onNavigate={setActivePage} />}
+          {currentPage === 'referentiels' && <ReferentielsPage user={user} />}
+          {currentPage === 'devis' && <DevisPage user={user} />}
+          {currentPage === 'evenements' && <EvenementsPage user={user} />}
+          {currentPage === 'logistique' && <LogistiquePage user={user} />}
+          {currentPage === 'sessions' && <SessionsPage user={user} />}
+          {currentPage === 'achats' && <AchatsPage user={user} />}
+          {currentPage === 'admin' && <AdminPage user={user} />}
         </div>
       </div>
     </div>

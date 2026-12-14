@@ -31,6 +31,12 @@ export default function DashboardPage({ onNavigate, user }) {
   if (!data) return null
 
   const { kpis, devis_par_statut: devisParStatut, taches_en_retard: tachesEnRetard, parametres } = data
+  const role = user.role
+  const canSeeCommercial = ['admin', 'direction', 'commercial'].includes(role)
+  const canSeeReferentiels = ['admin', 'commercial', 'utilisateur'].includes(role)
+  const canSeeLogistique = ['admin', 'commercial', 'utilisateur'].includes(role)
+  const canSeeSessions = ['admin', 'utilisateur'].includes(role)
+  const canSeeAchats = ['admin', 'direction', 'utilisateur'].includes(role)
 
   return (
     <div className="page-stack">
@@ -39,35 +45,46 @@ export default function DashboardPage({ onNavigate, user }) {
           <h2>Tableau de bord ERP GestEvents</h2>
           <p className="muted">
             Connecté en tant que <strong>{user.name}</strong> · Rôle :{' '}
-            <strong>{ROLE_LABELS[user.role] || user.role}</strong>
+            <strong>{ROLE_LABELS[role] || role}</strong>
           </p>
         </div>
         <div className="quick-actions">
-          <button type="button" className="btn-primary" onClick={() => onNavigate('devis')}>
-            + Nouveau devis (M1)
-          </button>
+          {['admin', 'commercial'].includes(role) && (
+            <button type="button" className="btn-primary" onClick={() => onNavigate('devis')}>
+              + Nouveau devis (M1)
+            </button>
+          )}
           <button type="button" className="btn-secondary" onClick={() => onNavigate('evenements')}>
             Événements (M2)
           </button>
+          {['admin', 'utilisateur'].includes(role) && (
+            <button type="button" className="btn-secondary" onClick={() => onNavigate('logistique')}>
+              Parc Matériel (M3)
+            </button>
+          )}
         </div>
       </div>
 
       <div className="kpi-grid">
-        <div className="kpi-card" onClick={() => onNavigate('referentiels')}>
-          <span className="kpi-label">Clients & Prestations (M0)</span>
-          <strong className="kpi-value">
-            {kpis.clients_actifs} / {kpis.prestations_actives}
-          </strong>
-          <span className="kpi-sub">Référentiels actifs</span>
-        </div>
+        {canSeeReferentiels && (
+          <div className="kpi-card" onClick={() => onNavigate('referentiels')}>
+            <span className="kpi-label">Clients & Prestations (M0)</span>
+            <strong className="kpi-value">
+              {kpis.clients_actifs} / {kpis.prestations_actives}
+            </strong>
+            <span className="kpi-sub">Référentiels actifs</span>
+          </div>
+        )}
 
-        <div className="kpi-card" onClick={() => onNavigate('devis')}>
-          <span className="kpi-label">CA Devis proposés (M1)</span>
-          <strong className="kpi-value">{formatMoney(kpis.devis_ca_propose)}</strong>
-          <span className="kpi-sub">
-            {kpis.devis_total} devis · Marge moy. {kpis.devis_marge_moyenne}%
-          </span>
-        </div>
+        {canSeeCommercial && (
+          <div className="kpi-card" onClick={() => onNavigate('devis')}>
+            <span className="kpi-label">CA Devis proposés (M1)</span>
+            <strong className="kpi-value">{formatMoney(kpis.devis_ca_propose)}</strong>
+            <span className="kpi-sub">
+              {kpis.devis_total} devis · Marge moy. {kpis.devis_marge_moyenne}%
+            </span>
+          </div>
+        )}
 
         <div className="kpi-card" onClick={() => onNavigate('evenements')}>
           <span className="kpi-label">Événements actifs (M2)</span>
@@ -77,31 +94,38 @@ export default function DashboardPage({ onNavigate, user }) {
           </span>
         </div>
 
-        <div className="kpi-card" onClick={() => onNavigate('logistique')}>
-          <span className="kpi-label">Parc Matériel (M3)</span>
-          <strong className="kpi-value">{kpis.reservations_actives}</strong>
-          <span className="kpi-sub">
-            Réservations actives · {kpis.incidents_ouverts} incident(s) ouvert(s)
-          </span>
-        </div>
+        {canSeeLogistique && (
+          <div className="kpi-card" onClick={() => onNavigate('logistique')}>
+            <span className="kpi-label">Parc Matériel (M3)</span>
+            <strong className="kpi-value">{kpis.reservations_actives}</strong>
+            <span className="kpi-sub">
+              Réservations actives · {kpis.incidents_ouverts} incident(s) ouvert(s)
+            </span>
+          </div>
+        )}
 
-        <div className="kpi-card" onClick={() => onNavigate('sessions')}>
-          <span className="kpi-label">Sessions & Salles (M5)</span>
-          <strong className="kpi-value">{kpis.sessions_planifiees}</strong>
-          <span className="kpi-sub">Sessions affectées</span>
-        </div>
+        {canSeeSessions && (
+          <div className="kpi-card" onClick={() => onNavigate('sessions')}>
+            <span className="kpi-label">Sessions & Salles (M5)</span>
+            <strong className="kpi-value">{kpis.sessions_planifiees}</strong>
+            <span className="kpi-sub">Sessions affectées</span>
+          </div>
+        )}
 
-        <div className="kpi-card" onClick={() => onNavigate('achats')}>
-          <span className="kpi-label">Achats & Hors-budget (M6)</span>
-          <strong className="kpi-value">{kpis.demandes_achat_en_cours}</strong>
-          <span className="kpi-sub">
-            Demandes en cours · {kpis.commandes_hors_budget_attente} hors-budget en attente
-          </span>
-        </div>
+        {canSeeAchats && (
+          <div className="kpi-card" onClick={() => onNavigate('achats')}>
+            <span className="kpi-label">Achats & Hors-budget (M6)</span>
+            <strong className="kpi-value">{kpis.demandes_achat_en_cours}</strong>
+            <span className="kpi-sub">
+              Demandes en cours · {kpis.commandes_hors_budget_attente} hors-budget en attente
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="two-col">
-        <section className="panel">
+        {canSeeCommercial && (
+          <section className="panel">
           <div className="panel-head">
             <h3>Pipeline commercial (M1)</h3>
             <span className="muted">
@@ -133,7 +157,8 @@ export default function DashboardPage({ onNavigate, user }) {
               </tbody>
             </table>
           )}
-        </section>
+          </section>
+        )}
 
         <section className="panel">
           <div className="panel-head">
