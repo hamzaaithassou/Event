@@ -26,13 +26,15 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
+            'role' => 'utilisateur',
+            'actif' => true,
         ]);
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
             'message' => 'Inscription réussie.',
-            'user' => $user,
+            'user' => $user->fresh(),
             'token' => $token,
             'token_type' => 'Bearer',
         ], 201);
