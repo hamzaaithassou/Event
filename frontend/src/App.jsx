@@ -14,20 +14,23 @@ import './App.css'
 
 const NAV_ITEMS = [
   { id: 'dashboard', code: 'DB', label: 'Tableau de bord' },
-  { id: 'referentiels', code: 'M0', label: 'Référentiels & Catalogue', roles: ['admin', 'commercial', 'utilisateur'] },
-  { id: 'devis', code: 'M1', label: 'Commercial & Devis', roles: ['admin', 'commercial', 'direction'] },
-  { id: 'evenements', code: 'M2', label: 'Événements & Planning', roles: ['admin', 'direction', 'commercial', 'utilisateur'] },
-  { id: 'logistique', code: 'M3', label: 'Parc Matériel & Logistique', roles: ['admin', 'commercial', 'utilisateur'] },
-  { id: 'sessions', code: 'M5', label: 'Lieux & Plans de salles', roles: ['admin', 'utilisateur'] },
-  { id: 'achats', code: 'M6', label: 'Achats & Sous-traitance', roles: ['admin', 'direction', 'utilisateur'] },
-  { id: 'admin', code: 'ADM', label: 'Paramètres & Rôles', roles: ['admin', 'direction'] },
+  { id: 'referentiels', code: 'M0', label: 'Référentiels & Catalogue', roles: ['admin', 'commercial', 'responsable_commercial', 'chef_projet', 'logisticien', 'responsable_achats'] },
+  { id: 'devis', code: 'M1', label: 'Commercial & Devis', roles: ['admin', 'commercial', 'responsable_commercial', 'chef_projet', 'direction'] },
+  { id: 'evenements', code: 'M2', label: 'Événements & Planning', roles: ['admin', 'direction', 'chef_projet', 'commercial', 'responsable_commercial'] },
+  { id: 'logistique', code: 'M3', label: 'Parc Matériel & Logistique', roles: ['admin', 'logisticien', 'chef_projet', 'commercial', 'responsable_commercial'] },
+  { id: 'sessions', code: 'M5', label: 'Lieux & Plans de salles', roles: ['admin', 'chef_projet', 'logisticien'] },
+  { id: 'achats', code: 'M6', label: 'Achats & Sous-traitance', roles: ['admin', 'chef_projet', 'responsable_achats', 'direction'] },
+  { id: 'admin', code: 'ADM', label: 'Paramètres & Rôles', roles: ['admin', 'responsable_commercial', 'direction'] },
 ]
 
 const DEMO_ACCOUNTS = [
   { email: 'admin@gestevents.ma', label: 'Admin' },
   { email: 'commercial@gestevents.ma', label: 'Commercial' },
+  { email: 'resp.commercial@gestevents.ma', label: 'Resp. Commercial' },
+  { email: 'chef.projet@gestevents.ma', label: 'Chef de projet' },
+  { email: 'logisticien@gestevents.ma', label: 'Logisticien' },
+  { email: 'achats@gestevents.ma', label: 'Resp. Achats' },
   { email: 'direction@gestevents.ma', label: 'Direction' },
-  { email: 'utilisateur@gestevents.ma', label: 'Utilisateur' },
 ]
 
 const INITIAL_FORM = { name: '', email: '', password: '', password_confirmation: '' }

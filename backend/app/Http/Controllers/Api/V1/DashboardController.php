@@ -26,8 +26,8 @@ class DashboardController extends Controller
         $today = Carbon::today()->format('Y-m-d');
 
         $user = $request->user();
-        $canSeeCommercial = $user?->hasRole('admin', 'direction', 'commercial') ?? false;
-        $canSeeAchats = $user?->hasRole('admin', 'direction', 'utilisateur') ?? false;
+        $canSeeCommercial = $user?->hasRole('admin', 'direction', 'commercial', 'responsable_commercial', 'chef_projet') ?? false;
+        $canSeeAchats = $user?->hasRole('admin', 'direction', 'chef_projet', 'responsable_achats') ?? false;
 
         $devisParStatut = $canSeeCommercial
             ? ComDevis::query()

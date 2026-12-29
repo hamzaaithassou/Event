@@ -21,8 +21,8 @@ class DevisController extends Controller
     private function ensureCommercialOrRead(Request $request, bool $write = false): void
     {
         $roles = $write
-            ? ['admin', 'commercial']
-            : ['admin', 'commercial', 'direction', 'utilisateur'];
+            ? ['admin', 'commercial', 'responsable_commercial']
+            : ['admin', 'commercial', 'responsable_commercial', 'chef_projet', 'direction'];
 
         if (! $request->user()?->hasRole(...$roles)) {
             abort(403, 'Accès refusé sur le module Commercial M1.');
@@ -246,8 +246,8 @@ class DevisController extends Controller
 
     public function validerRemise(Request $request, ComRemise $remise): JsonResponse
     {
-        if (! $request->user()?->hasRole('direction', 'admin')) {
-            abort(403, 'Seule la direction ou un administrateur peut valider une remise.');
+        if (! $request->user()?->hasRole('responsable_commercial', 'direction', 'admin')) {
+            abort(403, 'Seul un responsable commercial, la direction ou un administrateur peut valider une remise.');
         }
 
         $data = $request->validate([
@@ -293,7 +293,7 @@ class DevisController extends Controller
 
     public function valider(Request $request, ComDevis $devis): JsonResponse
     {
-        if (! $request->user()?->hasRole('direction', 'commercial', 'admin')) {
+        if (! $request->user()?->hasRole('responsable_commercial', 'commercial', 'direction', 'admin')) {
             abort(403, 'Accès refusé.');
         }
 
@@ -388,7 +388,7 @@ class DevisController extends Controller
 
     public function convertir(Request $request, ComDevis $devis): JsonResponse
     {
-        if (! $request->user()?->hasRole('commercial', 'direction', 'admin')) {
+        if (! $request->user()?->hasRole('commercial', 'responsable_commercial', 'chef_projet', 'admin')) {
             abort(403, 'Accès refusé pour la conversion en événement.');
         }
 

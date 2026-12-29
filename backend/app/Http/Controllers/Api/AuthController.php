@@ -26,7 +26,7 @@ class AuthController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => $validated['password'],
-            'role' => 'utilisateur',
+            'role' => 'commercial',
             'actif' => true,
         ]);
 

@@ -4,7 +4,7 @@ import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { dateOffsetIso, formatMoney } from '../components/erpConstants'
 
 export default function LogistiquePage({ user }) {
-  const canWrite = ['admin', 'utilisateur'].includes(user?.role)
+  const canWrite = ['admin', 'logisticien'].includes(user?.role)
   const [du, setDu] = useState(() => dateOffsetIso(0))
   const [au, setAu] = useState(() => dateOffsetIso(45))
   const [dispos, setDispos] = useState([])

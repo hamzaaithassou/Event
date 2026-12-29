@@ -50,7 +50,7 @@ class EvenementController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'direction', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
 
@@ -78,7 +78,7 @@ class EvenementController extends Controller
 
     public function update(Request $request, PrjEvenement $evenement): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'direction', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
         if ($evenement->statut === 'cloture') {
@@ -176,7 +176,7 @@ class EvenementController extends Controller
 
     public function genererPlanning(Request $request, PrjEvenement $evenement): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'direction', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
         if ($evenement->statut === 'cloture') {
@@ -219,7 +219,7 @@ class EvenementController extends Controller
 
     public function tachesStore(Request $request): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'direction', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
         $data = $request->validate([
@@ -257,7 +257,7 @@ class EvenementController extends Controller
 
     public function tachesUpdate(Request $request, PrjTache $tache): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'direction', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
         if ($tache->evenement?->statut === 'cloture') {
@@ -303,7 +303,7 @@ class EvenementController extends Controller
 
     public function tachesDestroy(Request $request, PrjTache $tache): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'direction', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
         if ($tache->evenement?->statut === 'cloture') {

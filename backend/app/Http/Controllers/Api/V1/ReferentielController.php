@@ -16,7 +16,7 @@ use Illuminate\Validation\Rule;
 
 class ReferentielController extends Controller
 {
-    private const WRITE_ROLES = ['admin', 'commercial', 'utilisateur'];
+    private const WRITE_ROLES = ['admin', 'commercial', 'responsable_commercial', 'chef_projet', 'logisticien', 'responsable_achats'];
 
     private function ensureWriteAccess(Request $request): void
     {

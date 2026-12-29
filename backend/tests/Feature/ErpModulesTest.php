@@ -32,7 +32,7 @@ class ErpModulesTest extends TestCase
         ErpParametre::create(['cle' => 'marge_minimale_pourcent', 'valeur' => '15']);
 
         $commercial = $this->createUserWithRole('commercial', 'comm@test.ma');
-        $direction = $this->createUserWithRole('direction', 'dir@test.ma');
+        $respComm = $this->createUserWithRole('responsable_commercial', 'resp@test.ma');
         $client = RefClient::create([
             'code' => 'CLI-T1',
             'nom' => 'Client Test',
@@ -104,8 +104,8 @@ class ErpModulesTest extends TestCase
             ->patchJson("/api/v1/validations-remise/{$remiseId}", ['decision' => 'approuvee'])
             ->assertForbidden();
 
-        // Direction approves
-        $this->actingAs($direction)
+        // Manager approves
+        $this->actingAs($respComm)
             ->patchJson("/api/v1/validations-remise/{$remiseId}", ['decision' => 'approuvee'])
             ->assertOk()
             ->assertJsonPath('data.statut', 'pret_a_envoyer');
@@ -152,13 +152,13 @@ class ErpModulesTest extends TestCase
 
     public function test_m2_retroplanning_and_task_dependencies(): void
     {
-        $utilisateur = $this->createUserWithRole('utilisateur', 'user@test.ma');
+        $chef = $this->createUserWithRole('chef_projet', 'chef@test.ma');
         $client = RefClient::create(['code' => 'C2', 'nom' => 'C2', 'type' => 'entreprise', 'email' => 'c2@test.ma']);
         $evt = PrjEvenement::create([
             'reference' => 'EVT-T1',
             'nom' => 'Salon Test',
             'client_id' => $client->id,
-            'responsable_id' => $utilisateur->id,
+            'responsable_id' => $chef->id,
             'date_montage' => '2026-06-19',
             'date_debut' => '2026-06-20',
             'date_fin' => '2026-06-21',
@@ -169,22 +169,22 @@ class ErpModulesTest extends TestCase
         $modele = PrjPlanningModele::create(['nom' => 'Standard', 'actif' => true]);
         $modele->taches()->create(['titre' => 'Réserver lieu', 'decalage_jours' => -90, 'duree_jours' => 1, 'priorite' => 'haute', 'ordre' => 1]);
 
-        $this->actingAs($utilisateur)
+        $this->actingAs($chef)
             ->postJson("/api/v1/evenements/{$evt->id}/generer-planning", ['modele_id' => $modele->id])
             ->assertCreated()
             ->assertJsonPath('data.0.date_debut', '2026-03-22');
 
-        $t1 = $this->actingAs($utilisateur)->postJson('/api/v1/taches', [
+        $t1 = $this->actingAs($chef)->postJson('/api/v1/taches', [
             'evenement_id' => $evt->id,
-            'responsable_id' => $utilisateur->id,
+            'responsable_id' => $chef->id,
             'titre' => 'Valider invités',
             'date_debut' => '2026-06-01',
             'date_echeance' => '2026-06-03',
         ])->assertCreated()->json('data');
 
-        $t2 = $this->actingAs($utilisateur)->postJson('/api/v1/taches', [
+        $t2 = $this->actingAs($chef)->postJson('/api/v1/taches', [
             'evenement_id' => $evt->id,
-            'responsable_id' => $utilisateur->id,
+            'responsable_id' => $chef->id,
             'depend_de_tache_id' => $t1['id'],
             'titre' => 'Envoyer invitations',
             'date_debut' => '2026-06-04',
@@ -192,22 +192,22 @@ class ErpModulesTest extends TestCase
         ])->assertCreated()->assertJsonPath('data.statut', 'bloquee')->json('data');
 
         // Cannot start blocked task while prerequisite incomplete
-        $this->actingAs($utilisateur)->patchJson("/api/v1/taches/{$t2['id']}", ['statut' => 'en_cours'])->assertUnprocessable();
+        $this->actingAs($chef)->patchJson("/api/v1/taches/{$t2['id']}", ['statut' => 'en_cours'])->assertUnprocessable();
 
         // Circular dependency forbidden
-        $this->actingAs($utilisateur)->patchJson("/api/v1/taches/{$t1['id']}", ['depend_de_tache_id' => $t2['id']])->assertUnprocessable();
+        $this->actingAs($chef)->patchJson("/api/v1/taches/{$t1['id']}", ['depend_de_tache_id' => $t2['id']])->assertUnprocessable();
     }
 
     public function test_m3_logistics_availability_checkout_return_and_incidents(): void
     {
-        $utilisateur = $this->createUserWithRole('utilisateur', 'user3@test.ma');
+        $log = $this->createUserWithRole('logisticien', 'log@test.ma');
         $comm = $this->createUserWithRole('commercial', 'c3@test.ma');
         $client = RefClient::create(['code' => 'C3', 'nom' => 'C3', 'type' => 'entreprise', 'email' => 'c3@test.ma']);
         $evt = PrjEvenement::create([
             'reference' => 'EVT-T3',
             'nom' => 'Gala Test',
             'client_id' => $client->id,
-            'responsable_id' => $utilisateur->id,
+            'responsable_id' => $log->id,
             'date_montage' => '2026-07-01',
             'date_debut' => '2026-07-02',
             'date_fin' => '2026-07-02',
@@ -233,32 +233,32 @@ class ErpModulesTest extends TestCase
             'quantite' => 4,
         ])->assertForbidden();
 
-        // Utilisateur reserves 4 -> 6 left
-        $res = $this->actingAs($utilisateur)->postJson('/api/v1/reservations', [
+        // Logistician reserves 4 -> 6 left
+        $res = $this->actingAs($log)->postJson('/api/v1/reservations', [
             'evenement_id' => $evt->id,
             'prestation_id' => $proj->id,
             'quantite' => 4,
         ])->assertCreated()->json('data');
 
-        $this->actingAs($utilisateur)
+        $this->actingAs($log)
             ->getJson('/api/v1/materiel/disponibilites?du=2026-07-01&au=2026-07-03')
             ->assertOk()
             ->assertJsonPath('data.0.disponible', 6);
 
         // Cannot reserve 7 more (> 6)
-        $this->actingAs($utilisateur)->postJson('/api/v1/reservations', [
+        $this->actingAs($log)->postJson('/api/v1/reservations', [
             'evenement_id' => $evt->id,
             'prestation_id' => $proj->id,
             'quantite' => 7,
         ])->assertUnprocessable();
 
         // Checkout 4 -> cannot cancel once shipped; cannot return 5 (> 4)
-        $this->actingAs($utilisateur)->postJson("/api/v1/reservations/{$res['id']}/sortie", ['quantite' => 4])->assertOk();
-        $this->actingAs($utilisateur)->postJson("/api/v1/reservations/{$res['id']}/annuler")->assertUnprocessable();
-        $this->actingAs($utilisateur)->postJson("/api/v1/reservations/{$res['id']}/retour", ['quantite' => 5])->assertUnprocessable();
+        $this->actingAs($log)->postJson("/api/v1/reservations/{$res['id']}/sortie", ['quantite' => 4])->assertOk();
+        $this->actingAs($log)->postJson("/api/v1/reservations/{$res['id']}/annuler")->assertUnprocessable();
+        $this->actingAs($log)->postJson("/api/v1/reservations/{$res['id']}/retour", ['quantite' => 5])->assertUnprocessable();
 
         // Incident reduces availability by 2 and increments event cout_reel
-        $this->actingAs($utilisateur)->postJson('/api/v1/incidents', [
+        $this->actingAs($log)->postJson('/api/v1/incidents', [
             'evenement_id' => $evt->id,
             'prestation_id' => $proj->id,
             'type' => 'casse',
@@ -266,7 +266,7 @@ class ErpModulesTest extends TestCase
             'cout' => 500,
         ])->assertCreated();
 
-        $this->actingAs($utilisateur)
+        $this->actingAs($log)
             ->getJson('/api/v1/materiel/disponibilites?du=2026-07-01&au=2026-07-03')
             ->assertOk()
             ->assertJsonPath('data.0.disponible', 4);
@@ -275,8 +275,8 @@ class ErpModulesTest extends TestCase
 
     public function test_m5_sessions_right_open_overlap_and_capacity_and_m6_budget_rules(): void
     {
-        $utilisateur = $this->createUserWithRole('utilisateur', 'user5@test.ma');
-        $direction = $this->createUserWithRole('direction', 'dir5@test.ma');
+        $chef = $this->createUserWithRole('chef_projet', 'chef2@test.ma');
+        $achats = $this->createUserWithRole('responsable_achats', 'ach@test.ma');
         $client = RefClient::create(['code' => 'C4', 'nom' => 'C4', 'type' => 'entreprise', 'email' => 'c4@test.ma']);
         $lieu = RefLieu::create(['code' => 'L1', 'nom' => 'Centre', 'adresse' => 'Rue 1', 'ville' => 'Casa', 'capacite' => 200]);
         $salle = $lieu->salles()->create([
@@ -292,7 +292,7 @@ class ErpModulesTest extends TestCase
             'nom' => 'Congrès M5/M6',
             'client_id' => $client->id,
             'lieu_id' => $lieu->id,
-            'responsable_id' => $utilisateur->id,
+            'responsable_id' => $chef->id,
             'date_montage' => '2026-08-09',
             'date_debut' => '2026-08-10',
             'date_fin' => '2026-08-11',
@@ -302,7 +302,7 @@ class ErpModulesTest extends TestCase
         ]);
 
         // M5: 09:00-10:00 OK, 10:00-11:00 OK (right-open), 09:30-10:30 Conflict 422, 120 pax in theatre(100) 422
-        $this->actingAs($utilisateur)->postJson('/api/v1/sessions', [
+        $this->actingAs($chef)->postJson('/api/v1/sessions', [
             'evenement_id' => $evt->id,
             'salle_id' => $salle->id,
             'nom' => 'Session 1',
@@ -314,7 +314,7 @@ class ErpModulesTest extends TestCase
             'configuration' => 'theatre',
         ])->assertCreated();
 
-        $this->actingAs($utilisateur)->postJson('/api/v1/sessions', [
+        $this->actingAs($chef)->postJson('/api/v1/sessions', [
             'evenement_id' => $evt->id,
             'salle_id' => $salle->id,
             'nom' => 'Session 2 adjacente',
@@ -326,7 +326,7 @@ class ErpModulesTest extends TestCase
             'configuration' => 'atelier',
         ])->assertCreated();
 
-        $this->actingAs($utilisateur)->postJson('/api/v1/sessions', [
+        $this->actingAs($chef)->postJson('/api/v1/sessions', [
             'evenement_id' => $evt->id,
             'salle_id' => $salle->id,
             'nom' => 'Session 3 chevauchante',
@@ -338,7 +338,7 @@ class ErpModulesTest extends TestCase
             'configuration' => 'atelier',
         ])->assertUnprocessable();
 
-        $this->actingAs($utilisateur)->postJson('/api/v1/sessions', [
+        $this->actingAs($chef)->postJson('/api/v1/sessions', [
             'evenement_id' => $evt->id,
             'salle_id' => $salle->id,
             'nom' => 'Session trop grande',
@@ -358,7 +358,7 @@ class ErpModulesTest extends TestCase
             'email' => 'f1@test.ma',
         ]);
 
-        $cmdOver = $this->actingAs($utilisateur)->postJson('/api/v1/achats/commandes', [
+        $cmdOver = $this->actingAs($chef)->postJson('/api/v1/achats/commandes', [
             'evenement_id' => $evt->id,
             'fournisseur_id' => $fourn->id,
             'objet' => 'Dîner hors budget',
@@ -372,13 +372,13 @@ class ErpModulesTest extends TestCase
         // Not imputed yet
         $this->assertEquals(0.0, (float) $evt->fresh()->cout_reel);
 
-        // Utilisateur cannot validate over-budget (403)
-        $this->actingAs($utilisateur)
+        // Chef projet cannot validate over-budget (403)
+        $this->actingAs($chef)
             ->patchJson("/api/v1/achats/commandes/{$cmdOver['id']}/valider", ['decision' => 'validee'])
             ->assertForbidden();
 
-        // Direction approves -> imputed once
-        $this->actingAs($direction)
+        // Responsable achats approves -> imputed once
+        $this->actingAs($achats)
             ->patchJson("/api/v1/achats/commandes/{$cmdOver['id']}/valider", ['decision' => 'validee'])
             ->assertOk()
             ->assertJsonPath('data.statut', 'validee');
@@ -386,7 +386,7 @@ class ErpModulesTest extends TestCase
         $this->assertEquals(8000.0, (float) $evt->fresh()->cout_reel);
 
         // Re-validating refused (no double imputation)
-        $this->actingAs($direction)
+        $this->actingAs($achats)
             ->patchJson("/api/v1/achats/commandes/{$cmdOver['id']}/valider", ['decision' => 'validee'])
             ->assertUnprocessable();
         $this->assertEquals(8000.0, (float) $evt->fresh()->cout_reel);

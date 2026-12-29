@@ -18,7 +18,7 @@ class AdminController extends Controller
 
     public function parametresUpdate(Request $request): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'direction')) {
+        if (! $request->user()?->hasRole('admin', 'responsable_commercial', 'direction')) {
             abort(403, 'Accès refusé.');
         }
 
@@ -59,8 +59,11 @@ class AdminController extends Controller
             'role' => ['required', Rule::in([
                 'admin',
                 'commercial',
+                'responsable_commercial',
+                'chef_projet',
+                'logisticien',
+                'responsable_achats',
                 'direction',
-                'utilisateur',
             ])],
             'actif' => ['sometimes', 'boolean'],
         ]);

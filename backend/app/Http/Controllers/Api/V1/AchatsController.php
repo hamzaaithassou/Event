@@ -14,10 +14,10 @@ use Illuminate\Validation\Rule;
 
 class AchatsController extends Controller
 {
-    private const READ_ROLES = ['admin', 'direction', 'utilisateur'];
-    private const DEMANDE_WRITE_ROLES = ['admin', 'utilisateur'];
-    private const COMMANDE_CREATE_ROLES = ['admin', 'utilisateur'];
-    private const HORS_BUDGET_VALIDATE_ROLES = ['admin', 'direction'];
+    private const READ_ROLES = ['admin', 'chef_projet', 'responsable_achats', 'direction'];
+    private const DEMANDE_WRITE_ROLES = ['admin', 'chef_projet', 'responsable_achats'];
+    private const COMMANDE_CREATE_ROLES = ['admin', 'responsable_achats', 'chef_projet'];
+    private const HORS_BUDGET_VALIDATE_ROLES = ['admin', 'responsable_achats', 'direction'];
 
     private function ensureRole(Request $request, array $roles, string $message): void
     {
@@ -71,7 +71,7 @@ class AchatsController extends Controller
 
     public function demandesStatut(Request $request, AchDemande $demande): JsonResponse
     {
-        $this->ensureRole($request, ['admin', 'direction'], 'Seule la direction ou un administrateur peut valider ou rejeter une demande.');
+        $this->ensureRole($request, ['admin', 'responsable_achats', 'direction'], 'Seul le responsable achats, la direction ou un administrateur peut valider ou rejeter une demande.');
 
         $data = $request->validate([
             'statut' => ['required', Rule::in(['validee', 'rejetee'])],

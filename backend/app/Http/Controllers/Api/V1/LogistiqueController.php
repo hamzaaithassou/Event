@@ -23,14 +23,14 @@ class LogistiqueController extends Controller
 
     private function ensureWriteAccess(Request $request): void
     {
-        if (! $request->user()?->hasRole('utilisateur', 'admin')) {
-            abort(403, 'Accès refusé : seuls l’utilisateur habilité et l’administrateur peuvent modifier le parc matériel.');
+        if (! $request->user()?->hasRole('logisticien', 'admin')) {
+            abort(403, 'Accès refusé : seuls le logisticien et l’administrateur peuvent modifier le parc matériel.');
         }
     }
 
     private function ensureReadAccess(Request $request): void
     {
-        if (! $request->user()?->hasRole('utilisateur', 'admin', 'commercial', 'direction')) {
+        if (! $request->user()?->hasRole('logisticien', 'admin', 'commercial', 'responsable_commercial', 'chef_projet')) {
             abort(403, 'Accès refusé sur le module M3.');
         }
     }

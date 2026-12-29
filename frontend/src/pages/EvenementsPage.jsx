@@ -4,7 +4,7 @@ import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { dateOffsetIso, formatMoney } from '../components/erpConstants'
 
 export default function EvenementsPage({ user }) {
-  const canWrite = ['admin', 'direction', 'utilisateur'].includes(user?.role)
+  const canWrite = ['admin', 'direction', 'chef_projet'].includes(user?.role)
   const [events, setEvents] = useState([])
   const [selected, setSelected] = useState(null)
   const [modeles, setModeles] = useState([])

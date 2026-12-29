@@ -32,11 +32,12 @@ export default function DashboardPage({ onNavigate, user }) {
 
   const { kpis, devis_par_statut: devisParStatut, taches_en_retard: tachesEnRetard, parametres } = data
   const role = user.role
-  const canSeeCommercial = ['admin', 'direction', 'commercial'].includes(role)
-  const canSeeReferentiels = ['admin', 'commercial', 'utilisateur'].includes(role)
-  const canSeeLogistique = ['admin', 'commercial', 'utilisateur'].includes(role)
-  const canSeeSessions = ['admin', 'utilisateur'].includes(role)
-  const canSeeAchats = ['admin', 'direction', 'utilisateur'].includes(role)
+  const canSeeCommercial = ['admin', 'direction', 'commercial', 'responsable_commercial', 'chef_projet'].includes(role)
+  const canSeeReferentiels = ['admin', 'commercial', 'responsable_commercial', 'chef_projet', 'logisticien', 'responsable_achats'].includes(role)
+  const canSeeEvenements = ['admin', 'direction', 'chef_projet', 'commercial', 'responsable_commercial'].includes(role)
+  const canSeeLogistique = ['admin', 'logisticien', 'chef_projet', 'commercial', 'responsable_commercial'].includes(role)
+  const canSeeSessions = ['admin', 'chef_projet', 'logisticien'].includes(role)
+  const canSeeAchats = ['admin', 'direction', 'chef_projet', 'responsable_achats'].includes(role)
 
   return (
     <div className="page-stack">
@@ -49,17 +50,24 @@ export default function DashboardPage({ onNavigate, user }) {
           </p>
         </div>
         <div className="quick-actions">
-          {['admin', 'commercial'].includes(role) && (
+          {['admin', 'commercial', 'responsable_commercial'].includes(role) && (
             <button type="button" className="btn-primary" onClick={() => onNavigate('devis')}>
               + Nouveau devis (M1)
             </button>
           )}
-          <button type="button" className="btn-secondary" onClick={() => onNavigate('evenements')}>
-            Événements (M2)
-          </button>
-          {['admin', 'utilisateur'].includes(role) && (
+          {canSeeEvenements && (
+            <button type="button" className="btn-secondary" onClick={() => onNavigate('evenements')}>
+              Événements (M2)
+            </button>
+          )}
+          {['admin', 'logisticien'].includes(role) && (
             <button type="button" className="btn-secondary" onClick={() => onNavigate('logistique')}>
               Parc Matériel (M3)
+            </button>
+          )}
+          {['admin', 'responsable_achats', 'direction'].includes(role) && (
+            <button type="button" className="btn-secondary" onClick={() => onNavigate('achats')}>
+              Achats (M6)
             </button>
           )}
         </div>
@@ -86,13 +94,15 @@ export default function DashboardPage({ onNavigate, user }) {
           </div>
         )}
 
-        <div className="kpi-card" onClick={() => onNavigate('evenements')}>
-          <span className="kpi-label">Événements actifs (M2)</span>
-          <strong className="kpi-value">{kpis.evenements_actifs}</strong>
-          <span className="kpi-sub">
-            {kpis.taches_en_retard} en retard · {kpis.taches_bloquees} bloquée(s)
-          </span>
-        </div>
+        {canSeeEvenements && (
+          <div className="kpi-card" onClick={() => onNavigate('evenements')}>
+            <span className="kpi-label">Événements actifs (M2)</span>
+            <strong className="kpi-value">{kpis.evenements_actifs}</strong>
+            <span className="kpi-sub">
+              {kpis.taches_en_retard} en retard · {kpis.taches_bloquees} bloquée(s)
+            </span>
+          </div>
+        )}
 
         {canSeeLogistique && (
           <div className="kpi-card" onClick={() => onNavigate('logistique')}>

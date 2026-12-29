@@ -4,8 +4,8 @@ import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { dateOffsetIso, formatMoney } from '../components/erpConstants'
 
 export default function DevisPage({ user }) {
-  const canWriteDevis = ['admin', 'commercial'].includes(user?.role)
-  const canValidateRemise = ['admin', 'direction'].includes(user?.role)
+  const canWriteDevis = ['admin', 'commercial', 'responsable_commercial'].includes(user?.role)
+  const canValidateRemise = ['admin', 'responsable_commercial', 'direction'].includes(user?.role)
   const [devisList, setDevisList] = useState([])
   const [selected, setSelected] = useState(null)
   const [clients, setClients] = useState([])

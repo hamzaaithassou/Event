@@ -42,22 +42,40 @@ class DatabaseSeeder extends Seeder
             'role' => 'commercial',
             'actif' => true,
         ]);
+        $respCommercial = User::updateOrCreate(['email' => 'resp.commercial@gestevents.ma'], [
+            'name' => 'Karim Idrissi (Resp. Commercial)',
+            'password' => $password,
+            'role' => 'responsable_commercial',
+            'actif' => true,
+        ]);
+        $chefProjet = User::updateOrCreate(['email' => 'chef.projet@gestevents.ma'], [
+            'name' => 'Youssef Tazi (Chef de projet)',
+            'password' => $password,
+            'role' => 'chef_projet',
+            'actif' => true,
+        ]);
+        $logisticien = User::updateOrCreate(['email' => 'logisticien@gestevents.ma'], [
+            'name' => 'Amine Berrada (Logisticien)',
+            'password' => $password,
+            'role' => 'logisticien',
+            'actif' => true,
+        ]);
+        $respAchats = User::updateOrCreate(['email' => 'achats@gestevents.ma'], [
+            'name' => 'Nadia Chraibi (Resp. Achats)',
+            'password' => $password,
+            'role' => 'responsable_achats',
+            'actif' => true,
+        ]);
         $direction = User::updateOrCreate(['email' => 'direction@gestevents.ma'], [
             'name' => 'Omar El Fassi (Direction)',
             'password' => $password,
             'role' => 'direction',
             'actif' => true,
         ]);
-        $utilisateur = User::updateOrCreate(['email' => 'utilisateur@gestevents.ma'], [
-            'name' => 'Youssef Tazi (Utilisateur)',
-            'password' => $password,
-            'role' => 'utilisateur',
-            'actif' => true,
-        ]);
 
         ErpParametre::updateOrCreate(['cle' => 'seuil_remise_pourcent'], [
             'valeur' => '10',
-            'description' => 'Seuil maximal de remise (%) sans validation direction',
+            'description' => 'Seuil maximal de remise (%) sans validation responsable commercial',
         ]);
         ErpParametre::updateOrCreate(['cle' => 'marge_minimale_pourcent'], [
             'valeur' => '15',
@@ -235,7 +253,7 @@ class DatabaseSeeder extends Seeder
                 'type_evenement' => 'Conférence',
                 'client_id' => $c1->id,
                 'lieu_id' => $lieu1->id,
-                'responsable_id' => $utilisateur->id,
+                'responsable_id' => $chefProjet->id,
                 'date_montage' => $eventMontage,
                 'date_debut' => $eventDebut,
                 'date_fin' => $eventFin,
@@ -249,7 +267,7 @@ class DatabaseSeeder extends Seeder
             // Tâches M2 (dont 1 en retard pour démonstration des alertes)
             $t1 = PrjTache::create([
                 'evenement_id' => $evt->id,
-                'responsable_id' => $utilisateur->id,
+                'responsable_id' => $chefProjet->id,
                 'titre' => 'Valider la liste des invités',
                 'description' => 'Consolidation finale des VIP et intervenants',
                 'date_debut' => Carbon::now()->subDays(6)->format('Y-m-d'),
@@ -314,7 +332,7 @@ class DatabaseSeeder extends Seeder
                 'reference' => 'DA-' . date('Y') . '-0001',
                 'evenement_id' => $evt->id,
                 'fournisseur_id' => $fTraiteur->id,
-                'demandeur_id' => $utilisateur->id,
+                'demandeur_id' => $chefProjet->id,
                 'besoin' => 'Buffet déjeuner 250 personnes',
                 'quantite' => 250,
                 'cout_estime' => 12000,
@@ -325,7 +343,7 @@ class DatabaseSeeder extends Seeder
                 'demande_id' => $demande->id,
                 'evenement_id' => $evt->id,
                 'fournisseur_id' => $fTraiteur->id,
-                'createur_id' => $utilisateur->id,
+                'createur_id' => $respAchats->id,
                 'objet' => 'Prestation traiteur déjeuner J1',
                 'quantite' => 250,
                 'prix_unitaire' => 48,
@@ -407,7 +425,7 @@ class DatabaseSeeder extends Seeder
                 'devis_id' => $devis->id,
                 'ancien_statut' => 'brouillon',
                 'nouveau_statut' => 'envoye',
-                'auteur_id' => $direction->id,
+                'auteur_id' => $respCommercial->id,
                 'commentaire' => 'Devis validé et transmis au client.',
             ]);
         }

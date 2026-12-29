@@ -4,8 +4,8 @@ import { AlertBanner, StatusBadge } from '../components/UiHelpers'
 import { formatMoney } from '../components/erpConstants'
 
 export default function AchatsPage({ user }) {
-  const canCreate = ['admin', 'utilisateur'].includes(user?.role)
-  const canValidate = ['admin', 'direction'].includes(user?.role)
+  const canCreate = ['admin', 'chef_projet', 'responsable_achats'].includes(user?.role)
+  const canValidate = ['admin', 'responsable_achats', 'direction'].includes(user?.role)
   const [demandes, setDemandes] = useState([])
   const [commandes, setCommandes] = useState([])
   const [events, setEvents] = useState([])

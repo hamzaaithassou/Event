@@ -1,8 +1,11 @@
 export const ROLE_LABELS = {
   admin: 'Administrateur',
   commercial: 'Commercial',
+  responsable_commercial: 'Resp. Commercial',
+  chef_projet: 'Chef de projet',
+  logisticien: 'Logisticien',
+  responsable_achats: 'Resp. Achats',
   direction: 'Direction',
-  utilisateur: 'Utilisateur',
 }
 
 export const STATUS_LABELS = {

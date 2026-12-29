@@ -24,7 +24,7 @@ class SessionSalleController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'utilisateur', 'commercial')) {
+        if (! $request->user()?->hasRole('admin', 'chef_projet', 'logisticien')) {
             abort(403, 'Accès refusé pour la gestion des sessions M5.');
         }
 
@@ -37,7 +37,7 @@ class SessionSalleController extends Controller
 
     public function update(Request $request, PrjSession $session): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'utilisateur', 'commercial')) {
+        if (! $request->user()?->hasRole('admin', 'chef_projet', 'logisticien')) {
             abort(403, 'Accès refusé pour la gestion des sessions M5.');
         }
 
@@ -51,7 +51,7 @@ class SessionSalleController extends Controller
 
     public function destroy(Request $request, PrjSession $session): JsonResponse
     {
-        if (! $request->user()?->hasRole('admin', 'utilisateur')) {
+        if (! $request->user()?->hasRole('admin', 'chef_projet')) {
             abort(403, 'Accès refusé.');
         }
 
