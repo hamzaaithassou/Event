@@ -148,6 +148,7 @@ export const erpApi = {
   retourReservation: (id, quantite) => apiRequest(`/v1/reservations/${id}/retour`, { method: 'POST', body: { quantite } }),
   incidents: () => apiRequest('/v1/incidents'),
   createIncident: (body) => apiRequest('/v1/incidents', { method: 'POST', body }),
+  reparationIncident: (id) => apiRequest(`/v1/incidents/${id}/reparation`, { method: 'POST' }),
   cloturerIncident: (id) => apiRequest(`/v1/incidents/${id}/cloturer`, { method: 'PATCH' }),
 
   // M5 — Sessions & Salles

@@ -119,6 +119,7 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function (): void {
 
     Route::get('/incidents', [LogistiqueController::class, 'incidentsIndex']);
     Route::post('/incidents', [LogistiqueController::class, 'incidentsStore']);
+    Route::post('/incidents/{incident}/reparation', [LogistiqueController::class, 'incidentsReparation']);
     Route::patch('/incidents/{incident}/cloturer', [LogistiqueController::class, 'incidentsCloturer']);
 
     // M5 — Lieux & Plans d'implantation (Sessions)
