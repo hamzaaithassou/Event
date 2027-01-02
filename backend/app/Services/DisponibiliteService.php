@@ -30,7 +30,7 @@ class DisponibiliteService
 
         $incidents = LogIncident::query()
             ->selectRaw('prestation_id, COALESCE(SUM(quantite), 0) as total_incident')
-            ->where('statut', 'ouvert')
+            ->whereIn('statut', ['ouvert', 'en_reparation', 'perdu'])
             ->groupBy('prestation_id')
             ->pluck('total_incident', 'prestation_id');
 
@@ -76,7 +76,7 @@ class DisponibiliteService
         $reserve = (int) $reserveQuery->sum('quantite');
         $incidents = (int) LogIncident::query()
             ->where('prestation_id', $prestation->id)
-            ->where('statut', 'ouvert')
+            ->whereIn('statut', ['ouvert', 'en_reparation', 'perdu'])
             ->sum('quantite');
 
         return max(0, (int) $prestation->quantite_parc - $reserve - $incidents);

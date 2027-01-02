@@ -156,8 +156,44 @@ class LogistiqueController extends Controller
     public function incidentsCloturer(Request $request, LogIncident $incident): JsonResponse
     {
         $this->ensureWriteAccess($request);
-        $incident->update(['statut' => 'clos']);
 
-        return response()->json(['data' => $incident->fresh(['evenement', 'prestation'])]);
+        $incident = DB::transaction(function () use ($incident) {
+            $incident = LogIncident::query()->whereKey($incident->id)->lockForUpdate()->firstOrFail();
+
+            if ($incident->type === 'casse' && $incident->statut === 'en_reparation') {
+                $incident->update(['statut' => 'repare']);
+            } elseif ($incident->type === 'perte' && $incident->statut === 'ouvert') {
+                $incident->update(['statut' => 'perdu']);
+            } else {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'statut' => ['Une casse doit etre en reparation avant sa cloture. Une perte ouverte peut etre confirmee comme definitive.'],
+                ]);
+            }
+
+            return $incident->fresh(['evenement', 'prestation']);
+        });
+
+        return response()->json(['data' => $incident]);
+    }
+
+    public function incidentsReparation(Request $request, LogIncident $incident): JsonResponse
+    {
+        $this->ensureWriteAccess($request);
+
+        $incident = DB::transaction(function () use ($incident) {
+            $incident = LogIncident::query()->whereKey($incident->id)->lockForUpdate()->firstOrFail();
+
+            if ($incident->type !== 'casse' || $incident->statut !== 'ouvert') {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'statut' => ['Seule une casse ouverte peut passer en reparation.'],
+                ]);
+            }
+
+            $incident->update(['statut' => 'en_reparation']);
+
+            return $incident->fresh(['evenement', 'prestation']);
+        });
+
+        return response()->json(['data' => $incident]);
     }
 }

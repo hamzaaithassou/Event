@@ -94,7 +94,13 @@ class ReservationService
                 ]);
             }
 
-            $reservation->update(['quantite' => $nouvelleQuantite]);
+            $statut = match (true) {
+                $reservation->quantite_sortie > $reservation->quantite_retournee => 'sorti',
+                $reservation->quantite_sortie > 0 && $reservation->quantite_sortie === $nouvelleQuantite => 'retourne',
+                default => 'reserve',
+            };
+
+            $reservation->update(['quantite' => $nouvelleQuantite, 'statut' => $statut]);
 
             return $reservation->fresh(['evenement', 'prestation']);
         });
@@ -161,7 +167,13 @@ class ReservationService
             ]);
         }
 
-        $statut = $nouveauRetour === $reservation->quantite_sortie ? 'retourne' : $reservation->statut;
+        $toutesLesSortiesSontRetournees = $nouveauRetour === $reservation->quantite_sortie;
+        $touteLaReservationEstSortie = $reservation->quantite_sortie === $reservation->quantite;
+        $statut = match (true) {
+            ! $toutesLesSortiesSontRetournees => 'sorti',
+            $touteLaReservationEstSortie => 'retourne',
+            default => 'reserve',
+        };
 
         $reservation->update([
             'quantite_retournee' => $nouveauRetour,

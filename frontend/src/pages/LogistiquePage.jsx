@@ -224,7 +224,7 @@ export default function LogistiquePage({ user }) {
 
         {/* F5 Incidents */}
         <section className="panel form-stack">
-          <h3>F5 — Déclaration de casse ou perte</h3>
+          <h3>F5 — Incidents et réparation du matériel</h3>
           {canWrite && (
             <form
               className="subcard form-stack"
@@ -282,9 +282,19 @@ export default function LogistiquePage({ user }) {
                   <td>{formatMoney(inc.cout)}</td>
                   <td><StatusBadge status={inc.statut} /></td>
                   <td>
-                    {canWrite && inc.statut === 'ouvert' && (
-                      <button type="button" className="btn-link" onClick={() => runAction(() => erpApi.cloturerIncident(inc.id), 'Incident clôturé, matériel à nouveau disponible.')}>
-                        Clôturer
+                    {canWrite && inc.type === 'casse' && inc.statut === 'ouvert' && (
+                      <button type="button" className="btn-link" onClick={() => runAction(() => erpApi.reparationIncident(inc.id), 'Réparation démarrée ; matériel toujours indisponible.')}>
+                        Envoyer en réparation
+                      </button>
+                    )}
+                    {canWrite && inc.type === 'casse' && inc.statut === 'en_reparation' && (
+                      <button type="button" className="btn-link" onClick={() => runAction(() => erpApi.cloturerIncident(inc.id), 'Réparation terminée ; matériel de nouveau disponible.')}>
+                        Marquer réparé
+                      </button>
+                    )}
+                    {canWrite && inc.type === 'perte' && inc.statut === 'ouvert' && (
+                      <button type="button" className="btn-link text-danger" onClick={() => runAction(() => erpApi.cloturerIncident(inc.id), 'Perte confirmée ; matériel retiré du parc disponible.')}>
+                        Confirmer la perte
                       </button>
                     )}
                   </td>
